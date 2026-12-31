@@ -1,0 +1,6 @@
+{
+  "name": "خطتي الذكية — إدارة المصروف",
+  "description": "تطبيق شخصي ذكي لإدارة المصروف اليومي وتقسيم الميزانية الشهرية إلى أرباع أسبوعية ومراقبة سقف التسرب اليومي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

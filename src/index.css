@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-cairo: "Cairo", system-ui, -apple-system, sans-serif;
+
+  /* Exact Stitch Design Palette Tokens */
+  --color-cat-necessary: #E3F0FA;
+  --color-on-cat-necessary: #0F3D5E;
+  --color-cat-necessary-border: #B3D4EC;
+
+  --color-cat-leak: #FDECEC;
+  --color-on-cat-leak: #7F1D1D;
+  --color-cat-leak-border: #F5BDBD;
+
+  --color-cat-company: #E6F4EA;
+  --color-on-cat-company: #14532D;
+  --color-cat-company-border: #B7DFC2;
+
+  --color-cat-growth: #FEF6DF;
+  --color-on-cat-growth: #6B4200;
+  --color-cat-growth-border: #F2D893;
+
+  --color-navy-primary: #1B2A4A;
+  --color-navy-primary-hover: #14203A;
+  --color-navy-container: #E8EEF7;
+  --color-navy-on-container: #1B2A4A;
+
+  --color-dark-primary: #B7C6EE;
+  --color-dark-on-primary: #0A1A3A;
+  --color-dark-primary-container: #1B2A4A;
+  --color-dark-on-primary-container: #D9E2FF;
+
+  /* Semantic surface variables */
+  --color-app-canvas: var(--bg-canvas);
+  --color-app-surface: var(--bg-surface);
+  --color-app-surface-subtle: var(--bg-surface-subtle);
+  --color-app-surface-high: var(--bg-surface-high);
+  --color-app-border: var(--border-default);
+  --color-app-text: var(--text-primary);
+  --color-app-muted: var(--text-muted);
+}
+
+:root {
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F1F5F9;
+  --bg-surface-high: #E2E8F0;
+  --border-default: #E2E8F0;
+  --text-primary: #111827;
+  --text-muted: #475569;
+  color-scheme: light;
+}
+
+.dark {
+  --bg-canvas: #0F172A;
+  --bg-surface: #1E293B;
+  --bg-surface-subtle: #162033;
+  --bg-surface-high: #334155;
+  --border-default: #334155;
+  --text-primary: #F8FAFC;
+  --text-muted: #CBD5E1;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-family: "Cairo", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Cairo", system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    font-family: inherit;
+  }
+}
+
+/* Smooth focus visibility & reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.5);
+}
+
+/* Safe area padding for mobile bottom bar */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

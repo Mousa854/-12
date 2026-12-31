@@ -1,0 +1,12 @@
+{
+  "appId": "com.khittati.smartplan",
+  "appName": "خطتي الذكية",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#F8FAFC"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

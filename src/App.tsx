@@ -1,0 +1,111 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { useState } from 'react';
+import { BottomNavigation, DesktopSidebar } from './components/Navigation';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { UndoToast } from './components/UndoToast';
+import { useExpenseStore } from './store/useExpenseStore';
+import { AppRoute } from './types';
+import { HistoryView } from './views/HistoryView';
+import { HomeView } from './views/HomeView';
+import { QuartersView } from './views/QuartersView';
+import { SettingsView } from './views/SettingsView';
+
+export default function App() {
+  const [activeRoute, setActiveRoute] = useState<AppRoute>('home');
+  const {
+    settings,
+    transactions,
+    weeklyShareSYP,
+    weekSummaries,
+    activeWeekSummary,
+    leakTodaySYP,
+    lastDeleted,
+    addTransaction,
+    deleteTransaction,
+    undoDelete,
+    dismissUndo,
+    updateSettings,
+    setActiveWeek,
+    resetDemoData,
+    clearAllTransactions,
+  } = useExpenseStore();
+
+  const handleNavigate = (route: AppRoute) => {
+    setActiveRoute(route);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div
+      dir="rtl"
+      className="min-h-screen bg-app-canvas text-app-text flex flex-col lg:flex-row transition-colors duration-200"
+    >
+      <OfflineIndicator />
+      {/* Desktop RTL Sidebar Rail */}
+      <DesktopSidebar
+        activeRoute={activeRoute}
+        onNavigate={handleNavigate}
+        activeWeek={settings.activeWeek}
+        remainingSYP={activeWeekSummary.remainingSYP}
+        useEasternDigits={settings.useEasternDigits}
+      />
+
+      {/* Main Content Container */}
+      <main className="flex-1 min-w-0 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 sm:pt-7 lg:pt-8 pb-28 lg:pb-10">
+        {activeRoute === 'home' && (
+          <HomeView
+            settings={settings}
+            activeWeekSummary={activeWeekSummary}
+            leakTodaySYP={leakTodaySYP}
+            recentTransactions={transactions.slice(0, 4)}
+            onAddTransaction={addTransaction}
+            onDeleteTransaction={deleteTransaction}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {activeRoute === 'quarters' && (
+          <QuartersView
+            settings={settings}
+            weeklyShareSYP={weeklyShareSYP}
+            weekSummaries={weekSummaries}
+            onSetActiveWeek={setActiveWeek}
+          />
+        )}
+
+        {activeRoute === 'history' && (
+          <HistoryView
+            settings={settings}
+            transactions={transactions}
+            onDeleteTransaction={deleteTransaction}
+          />
+        )}
+
+        {activeRoute === 'settings' && (
+          <SettingsView
+            settings={settings}
+            transactionCount={transactions.length}
+            onUpdateSettings={updateSettings}
+            onResetDemoData={resetDemoData}
+            onClearAllTransactions={clearAllTransactions}
+          />
+        )}
+      </main>
+
+      {/* Mobile Sticky Bottom Navigation */}
+      <BottomNavigation activeRoute={activeRoute} onNavigate={handleNavigate} />
+
+      {/* Undo Delete Toast */}
+      <UndoToast
+        transaction={lastDeleted}
+        useEasternDigits={settings.useEasternDigits}
+        onUndo={undoDelete}
+        onDismiss={dismissUndo}
+      />
+    </div>
+  );
+}
