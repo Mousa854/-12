@@ -3,17 +3,36 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { BottomNavigation, DesktopSidebar } from './components/Navigation';
-import { NewBudgetModal } from './components/NewBudgetModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { UndoToast } from './components/UndoToast';
 import { useExpenseStore } from './store/useExpenseStore';
 import { AppRoute } from './types';
-import { HistoryView } from './views/HistoryView';
 import { HomeView } from './views/HomeView';
-import { QuartersView } from './views/QuartersView';
-import { SettingsView } from './views/SettingsView';
+
+const QuartersView = lazy(() =>
+  import('./views/QuartersView').then((m) => ({ default: m.QuartersView }))
+);
+const HistoryView = lazy(() =>
+  import('./views/HistoryView').then((m) => ({ default: m.HistoryView }))
+);
+const SettingsView = lazy(() =>
+  import('./views/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const NewBudgetModal = lazy(() =>
+  import('./components/NewBudgetModal').then((m) => ({ default: m.NewBudgetModal }))
+);
+
+function ViewFallback() {
+  return (
+    <div className="flex flex-col gap-4 animate-pulse" aria-hidden="true">
+      <div className="h-8 w-44 rounded-xl bg-app-surface-high/70" />
+      <div className="h-36 w-full rounded-[20px] bg-app-surface-high/60" />
+      <div className="h-24 w-full rounded-[20px] bg-app-surface-high/50" />
+    </div>
+  );
+}
 
 const VALID_ROUTES: AppRoute[] = ['home', 'quarters', 'history', 'settings'];
 
@@ -123,61 +142,67 @@ export default function App() {
           />
         )}
 
-        {activeRoute === 'quarters' && (
-          <QuartersView
-            settings={settings}
-            activeCycle={activeCycle}
-            archivedCycles={archivedCycles}
-            weeklyShareSYP={weeklyShareSYP}
-            weekSummaries={weekSummaries}
-            onSetActiveWeek={setActiveWeek}
-            onOpenNewBudgetModal={handleOpenNewBudgetModal}
-          />
-        )}
+        <Suspense fallback={<ViewFallback />}>
+          {activeRoute === 'quarters' && (
+            <QuartersView
+              settings={settings}
+              activeCycle={activeCycle}
+              archivedCycles={archivedCycles}
+              weeklyShareSYP={weeklyShareSYP}
+              weekSummaries={weekSummaries}
+              onSetActiveWeek={setActiveWeek}
+              onOpenNewBudgetModal={handleOpenNewBudgetModal}
+            />
+          )}
 
-        {activeRoute === 'history' && (
-          <HistoryView
-            settings={settings}
-            transactions={transactions}
-            cycles={cycles}
-            activeCycleId={activeCycle.id}
-            onDeleteTransaction={deleteTransaction}
-          />
-        )}
+          {activeRoute === 'history' && (
+            <HistoryView
+              settings={settings}
+              transactions={transactions}
+              cycles={cycles}
+              activeCycleId={activeCycle.id}
+              onDeleteTransaction={deleteTransaction}
+            />
+          )}
 
-        {activeRoute === 'settings' && (
-          <SettingsView
-            settings={settings}
-            transactionCount={transactions.length}
-            onUpdateSettings={updateSettings}
-            onOpenNewBudgetModal={handleOpenNewBudgetModal}
-            onResetDemoData={resetDemoData}
-            onClearAllTransactions={clearAllTransactions}
-          />
-        )}
+          {activeRoute === 'settings' && (
+            <SettingsView
+              settings={settings}
+              transactionCount={transactions.length}
+              onUpdateSettings={updateSettings}
+              onOpenNewBudgetModal={handleOpenNewBudgetModal}
+              onResetDemoData={resetDemoData}
+              onClearAllTransactions={clearAllTransactions}
+            />
+          )}
+        </Suspense>
       </main>
 
       {/* Mobile Sticky Bottom Navigation */}
       <BottomNavigation activeRoute={activeRoute} onNavigate={handleNavigate} />
 
       {/* New Budget Cycle Modal */}
-      <NewBudgetModal
-        open={newBudgetModalOpen}
-        onClose={handleCloseNewBudgetModal}
-        activeCycle={activeCycle}
-        nextCycleIndex={cycles.length + 1}
-        currentMonthlyBudgetSYP={settings.monthlyBudgetSYP}
-        currentSpentSYP={currentSpentSYP}
-        currentTransactionCount={activeCycleTransactions.length}
-        useEasternDigits={settings.useEasternDigits}
-        onConfirm={(input) => {
-          startNewBudgetCycle(input);
-          setNewBudgetModalOpen(false);
-          setActiveRoute('quarters');
-          window.history.replaceState({ route: 'quarters' }, '', '#quarters');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      {newBudgetModalOpen && (
+        <Suspense fallback={null}>
+          <NewBudgetModal
+            open={newBudgetModalOpen}
+            onClose={handleCloseNewBudgetModal}
+            activeCycle={activeCycle}
+            nextCycleIndex={cycles.length + 1}
+            currentMonthlyBudgetSYP={settings.monthlyBudgetSYP}
+            currentSpentSYP={currentSpentSYP}
+            currentTransactionCount={activeCycleTransactions.length}
+            useEasternDigits={settings.useEasternDigits}
+            onConfirm={(input) => {
+              startNewBudgetCycle(input);
+              setNewBudgetModalOpen(false);
+              setActiveRoute('quarters');
+              window.history.replaceState({ route: 'quarters' }, '', '#quarters');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Undo Delete Toast */}
       <UndoToast

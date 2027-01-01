@@ -3,3 +3,17 @@ import App from './App.tsx';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const base = import.meta.env.BASE_URL || '/';
+  navigator.serviceWorker
+    .register(`${base}sw.js`, { scope: base })
+    .then((registration) => {
+      window.addEventListener('online', () => {
+        registration.update().catch(() => {});
+      });
+    })
+    .catch(() => {
+      // Ignore registration errors in restricted WebViews
+    });
+}

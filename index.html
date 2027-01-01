@@ -16,13 +16,91 @@
     <meta name="apple-mobile-web-app-title" content="خطتي الذكية" />
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%icon.svg" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('smart_plan_settings_v1');
+          if (raw && JSON.parse(raw).darkMode === true) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html, body {
+        margin: 0;
+        background-color: #F8FAFC;
+        color: #111827;
+        font-family: "Cairo", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      html.dark, html.dark body {
+        background-color: #0F172A;
+        color: #F8FAFC;
+      }
+      .boot-shell {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        text-align: center;
+      }
+      .boot-logo {
+        width: 68px;
+        height: 68px;
+        border-radius: 18px;
+        background-color: #1B2A4A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 24px -8px rgba(27, 42, 74, 0.35);
+      }
+      html.dark .boot-logo {
+        background-color: #1E293B;
+        box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.55);
+      }
+      .boot-title {
+        font-size: 22px;
+        font-weight: 800;
+        margin: 0;
+      }
+      .boot-sub {
+        font-size: 13px;
+        font-weight: 600;
+        opacity: 0.65;
+        margin: 0;
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link
+      rel="preload"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body class="bg-app-canvas text-app-text antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-shell" aria-label="جاري فتح خطتي الذكية">
+        <div class="boot-logo">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#E3F0FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+          </svg>
+        </div>
+        <p class="boot-title">خطتي الذكية</p>
+        <p class="boot-sub">إدارة المصروف اليومي</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
