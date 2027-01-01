@@ -4,7 +4,8 @@ export type CategoryKey =
   | 'company'
   | 'growth'
   | 'entertainment'
-  | 'charity';
+  | 'charity'
+  | 'emergency';
 
 export type Currency = 'SYP' | 'USD';
 
@@ -129,6 +130,18 @@ export const CATEGORY_META: Record<CategoryKey, CategoryMeta> = {
     barClass: 'bg-[#0F766E] dark:bg-[#2DD4BF]',
     iconBgClass: 'bg-cat-charity text-on-cat-charity dark:bg-[#163B37] dark:text-[#99F6E4]',
   },
+  emergency: {
+    key: 'emergency',
+    label: 'طوارئ (ط)',
+    shortLabel: 'طوارئ',
+    code: 'ط',
+    description: 'نفقات طارئة وغير متوقعة',
+    bgClass: 'bg-cat-emergency dark:bg-[#3A1E10]',
+    textClass: 'text-on-cat-emergency dark:text-[#FED7AA]',
+    borderClass: 'border-cat-emergency-border dark:border-[#6E3619]',
+    barClass: 'bg-[#C2410C] dark:bg-[#FB923C]',
+    iconBgClass: 'bg-cat-emergency text-on-cat-emergency dark:bg-[#472514] dark:text-[#FED7AA]',
+  },
 };
 
 export const CATEGORY_ORDER: CategoryKey[] = [
@@ -138,6 +151,7 @@ export const CATEGORY_ORDER: CategoryKey[] = [
   'growth',
   'entertainment',
   'charity',
+  'emergency',
 ];
 
 export interface WeekSummary {

@@ -179,6 +179,7 @@ export function buildFridayReport(
     `تطوير عام (ع): ${formatMoney(summary.breakdownSYP.growth, 'SYP', useEasternDigits)}`,
     `تسالي (ل): ${formatMoney(summary.breakdownSYP.entertainment, 'SYP', useEasternDigits)}`,
     `صدقة (ص): ${formatMoney(summary.breakdownSYP.charity, 'SYP', useEasternDigits)}`,
+    `طوارئ (ط): ${formatMoney(summary.breakdownSYP.emergency, 'SYP', useEasternDigits)}`,
   ].join('\n');
 }
 

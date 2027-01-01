@@ -61,7 +61,7 @@ export function SettingsView({
   };
 
   return (
-    <div className="flex flex-col gap-5 lg:gap-6 max-w-3xl">
+    <div className="flex flex-col gap-5 lg:gap-6 max-w-4xl">
       {/* Header */}
       <header className="flex flex-col gap-1">
         <h1 className="text-[24px] sm:text-[28px] font-bold text-app-text leading-tight">

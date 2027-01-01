@@ -73,11 +73,11 @@ export function QuartersView({
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
       {/* Top Navy Summary Card */}
-      <article className="w-full bg-navy-primary text-white dark:bg-[#16233E] rounded-[20px] p-5 sm:p-6 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-navy-container text-navy-on-container dark:bg-white/15 dark:text-white text-[13px] font-bold">
-              {activeCycle.name} · تقسيم الشهر إلى 4 أرباع
+      <article className="w-full bg-navy-primary text-white dark:bg-[#16233E] rounded-[20px] p-4 sm:p-6 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-navy-container text-navy-on-container dark:bg-white/15 dark:text-white text-[12px] sm:text-[13px] font-bold">
+              {activeCycle.name} · 4 أرباع
             </span>
           </div>
 
@@ -85,9 +85,9 @@ export function QuartersView({
             <button
               type="button"
               onClick={onOpenNewBudgetModal}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[12px] sm:text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors"
             >
-              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>تجديد الميزانية (4 أرباع جديدة)</span>
             </button>
             <CalendarRange className="w-6 h-6 text-cat-necessary shrink-0 hidden sm:block" strokeWidth={2} aria-hidden="true" />
@@ -96,13 +96,13 @@ export function QuartersView({
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <span className="text-[14px] font-semibold text-cat-necessary/90">
+            <span className="text-[13px] sm:text-[14px] font-semibold text-cat-necessary/90">
               الميزانية الشهرية الإجمالية:
             </span>
-            <h1 className="text-[32px] sm:text-[38px] font-extrabold leading-tight tabular-nums">
+            <h1 className="text-[clamp(1.625rem,6vw,2.375rem)] font-extrabold leading-tight tabular-nums">
               {formatMoney(settings.monthlyBudgetSYP, 'SYP', eastern)}
             </h1>
-            <span className="text-[14px] font-semibold text-cat-necessary tabular-nums">
+            <span className="text-[13px] sm:text-[14px] font-semibold text-cat-necessary tabular-nums">
               حصة كل أسبوع: {formatMoney(weeklyShareSYP, 'SYP', eastern)}
             </span>
           </div>
@@ -128,7 +128,7 @@ export function QuartersView({
         {/* 4 Weekly Quarters Grid */}
         <section aria-label="الأرباع الأسبوعية الأربعة" className="lg:col-span-6 flex flex-col gap-3">
           <h2 className="text-[18px] font-bold text-app-text">الأرباع الأسبوعية</h2>
-          <div className="grid grid-cols-2 gap-3 items-stretch">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 items-stretch">
             {weekSummaries.map((w) => {
               const isSelected = w.week === selectedWeek;
               const isActive = w.week === settings.activeWeek;
@@ -231,7 +231,7 @@ export function QuartersView({
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            {CATEGORY_ORDER.map((catKey) => {
+            {CATEGORY_ORDER.map((catKey, index) => {
               const meta = CATEGORY_META[catKey];
               const isCompany = catKey === 'company';
               const sypVal = inspected.breakdownSYP[catKey];
@@ -242,11 +242,13 @@ export function QuartersView({
                   : inspected.spentSYP > 0 && sypVal > 0
                   ? Math.round((sypVal / inspected.spentSYP) * 100)
                   : 0;
+              const isLastOdd =
+                CATEGORY_ORDER.length % 2 === 1 && index === CATEGORY_ORDER.length - 1;
 
               return (
                 <div
                   key={catKey}
-                  className={`border rounded-xl p-3.5 flex flex-col justify-between gap-2 ${meta.bgClass} ${meta.borderClass} ${meta.textClass}`}
+                  className={`${isLastOdd ? 'col-span-2' : ''} border rounded-xl p-3.5 flex flex-col justify-between gap-2 ${meta.bgClass} ${meta.borderClass} ${meta.textClass}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[13px] font-bold">{meta.label}</span>

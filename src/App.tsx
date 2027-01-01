@@ -52,7 +52,7 @@ export default function App() {
   return (
     <div
       dir="rtl"
-      className="min-h-screen bg-app-canvas text-app-text flex flex-col lg:flex-row transition-colors duration-200"
+      className="min-h-dvh bg-app-canvas text-app-text flex flex-col lg:flex-row transition-colors duration-200 pt-safe px-safe"
     >
       <OfflineIndicator />
       {/* Desktop RTL Sidebar Rail */}
@@ -65,7 +65,7 @@ export default function App() {
       />
 
       {/* Main Content Container */}
-      <main className="flex-1 min-w-0 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 sm:pt-7 lg:pt-8 pb-28 lg:pb-10">
+      <main className="flex-1 min-w-0 w-full max-w-6xl mx-auto px-3.5 min-[380px]:px-4 sm:px-6 lg:px-8 xl:px-10 pt-4 sm:pt-6 lg:pt-8 pb-24 sm:pb-28 lg:pb-10">
         {activeRoute === 'home' && (
           <HomeView
             settings={settings}

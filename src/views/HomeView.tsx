@@ -167,24 +167,24 @@ export function HomeView({
     <div className="flex flex-col gap-5 lg:gap-6">
       {/* Top Row: Luxurious Navy Budget Card + Daily Leak Cap */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
-        <article className="lg:col-span-7 bg-navy-primary text-white dark:bg-[#16233E] rounded-[20px] p-5 sm:p-6 flex flex-col justify-between gap-4">
+        <article className="lg:col-span-7 bg-navy-primary text-white dark:bg-[#16233E] rounded-[20px] p-4 sm:p-6 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-navy-container text-navy-on-container dark:bg-white/15 dark:text-white text-[13px] font-bold tabular-nums">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-navy-container text-navy-on-container dark:bg-white/15 dark:text-white text-[12px] sm:text-[13px] font-bold tabular-nums">
               الأسبوع {formatNumber(activeWeekSummary.week, eastern)} من {formatNumber(4, eastern)}
             </span>
             <Wallet className="w-6 h-6 text-cat-necessary shrink-0" strokeWidth={2} aria-hidden="true" />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-[14px] font-semibold text-cat-necessary/90">
+            <span className="text-[13px] sm:text-[14px] font-semibold text-cat-necessary/90">
               المتبقي للأسبوع:
             </span>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h1 className="text-[32px] sm:text-[38px] font-extrabold leading-tight tracking-tight tabular-nums">
+              <h1 className="text-[clamp(1.625rem,6vw,2.375rem)] font-extrabold leading-tight tracking-tight tabular-nums">
                 {formatMoney(activeWeekSummary.remainingSYP, 'SYP', eastern)}
               </h1>
               {settings.trackCompanyUSD && (
-                <span className="text-[14px] font-semibold text-cat-necessary tabular-nums">
+                <span className="text-[13px] sm:text-[14px] font-semibold text-cat-necessary tabular-nums">
                   مصاريف الشركة: {formatMoney(activeWeekSummary.companyUSD, 'USD', eastern)}
                 </span>
               )}
@@ -264,7 +264,7 @@ export function HomeView({
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               <input
                 id="amount-input"
                 type="text"
@@ -275,7 +275,7 @@ export function HomeView({
                   if (e.key === 'Enter') handleSave();
                 }}
                 placeholder={eastern ? '٠' : '0'}
-                className="flex-1 min-w-0 bg-transparent border-0 p-0 text-[32px] sm:text-[36px] font-extrabold text-app-text placeholder:text-app-muted/40 focus:outline-none focus:ring-0 tabular-nums leading-tight"
+                className="flex-1 min-w-[130px] bg-transparent border-0 p-0 text-[clamp(1.625rem,6vw,2.25rem)] font-extrabold text-app-text placeholder:text-app-muted/40 focus:outline-none focus:ring-0 tabular-nums leading-tight"
               />
 
               {/* Optional Multiplier Buttons: ألف / مليون */}
@@ -288,7 +288,7 @@ export function HomeView({
                   type="button"
                   onClick={() => handleToggleMultiplier(1_000)}
                   aria-pressed={multiplier === 1_000}
-                  className={`min-h-[42px] px-3.5 py-2 rounded-xl text-[14px] font-bold border transition-colors duration-150 whitespace-nowrap shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-primary dark:focus-visible:ring-dark-primary ${
+                  className={`min-h-[40px] sm:min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl text-[13px] sm:text-[14px] font-bold border transition-colors duration-150 whitespace-nowrap shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-primary dark:focus-visible:ring-dark-primary ${
                     multiplier === 1_000
                       ? 'bg-navy-primary text-white border-navy-primary dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
                       : 'bg-app-surface-subtle text-app-text border-app-border hover:border-navy-primary/40 dark:hover:border-dark-primary/40'
@@ -300,7 +300,7 @@ export function HomeView({
                   type="button"
                   onClick={() => handleToggleMultiplier(1_000_000)}
                   aria-pressed={multiplier === 1_000_000}
-                  className={`min-h-[42px] px-3.5 py-2 rounded-xl text-[14px] font-bold border transition-colors duration-150 whitespace-nowrap shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-primary dark:focus-visible:ring-dark-primary ${
+                  className={`min-h-[40px] sm:min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl text-[13px] sm:text-[14px] font-bold border transition-colors duration-150 whitespace-nowrap shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-primary dark:focus-visible:ring-dark-primary ${
                     multiplier === 1_000_000
                       ? 'bg-navy-primary text-white border-navy-primary dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
                       : 'bg-app-surface-subtle text-app-text border-app-border hover:border-navy-primary/40 dark:hover:border-dark-primary/40'
@@ -355,9 +355,11 @@ export function HomeView({
 
           {/* Four Large Colored Category Square Buttons */}
           <section aria-label="أصناف المصروفات" className="grid grid-cols-2 gap-3 items-stretch">
-            {CATEGORY_ORDER.map((catKey) => {
+            {CATEGORY_ORDER.map((catKey, index) => {
               const meta = CATEGORY_META[catKey];
               const isSelected = selectedCategory === catKey;
+              const isLastOdd =
+                CATEGORY_ORDER.length % 2 === 1 && index === CATEGORY_ORDER.length - 1;
               return (
                 <button
                   key={catKey}
@@ -369,7 +371,7 @@ export function HomeView({
                     }
                   }}
                   aria-pressed={isSelected}
-                  className={`min-h-[112px] h-full p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-transform duration-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-primary dark:focus-visible:ring-dark-primary ${
+                  className={`${isLastOdd ? 'col-span-2 min-h-[80px] sm:min-h-[88px] flex-row gap-3' : 'min-h-[100px] sm:min-h-[112px] flex-col gap-1.5 sm:gap-2'} h-full p-3 sm:p-4 rounded-2xl border-2 flex items-center justify-center transition-transform duration-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-primary dark:focus-visible:ring-dark-primary ${
                     meta.bgClass
                   } ${meta.textClass} ${
                     isSelected
@@ -377,12 +379,12 @@ export function HomeView({
                       : meta.borderClass
                   }`}
                 >
-                  <CategoryIcon category={catKey} className="w-7 h-7" strokeWidth={2.2} />
-                  <span className="text-[17px] font-bold text-center leading-tight">
+                  <CategoryIcon category={catKey} className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" strokeWidth={2.2} />
+                  <span className="text-[15px] sm:text-[17px] font-bold text-center leading-tight">
                     {meta.label}
                   </span>
                   {catKey === 'leak' && (
-                    <span className="text-[13px] font-semibold opacity-90 tabular-nums">
+                    <span className="text-[12px] sm:text-[13px] font-semibold opacity-90 tabular-nums">
                       سقف {formatNumber(leakCap, eastern)}
                     </span>
                   )}
@@ -504,16 +506,18 @@ export function HomeView({
               </p>
 
               <div className="grid grid-cols-2 gap-2.5">
-                {CATEGORY_ORDER.map((catKey) => {
+                {CATEGORY_ORDER.map((catKey, index) => {
                   const meta = CATEGORY_META[catKey];
                   const isCompanyUSD = catKey === 'company' && activeWeekSummary.breakdownUSD.company > 0;
                   const displayVal = isCompanyUSD
                     ? formatMoney(activeWeekSummary.breakdownUSD.company, 'USD', eastern)
                     : formatMoney(activeWeekSummary.breakdownSYP[catKey], 'SYP', eastern);
+                  const isLastOdd =
+                    CATEGORY_ORDER.length % 2 === 1 && index === CATEGORY_ORDER.length - 1;
                   return (
                     <div
                       key={catKey}
-                      className={`rounded-xl border p-3.5 flex flex-col gap-1 ${meta.bgClass} ${meta.borderClass} ${meta.textClass}`}
+                      className={`${isLastOdd ? 'col-span-2 flex-row items-center justify-between' : 'flex-col gap-1'} rounded-xl border p-3.5 flex ${meta.bgClass} ${meta.borderClass} ${meta.textClass}`}
                     >
                       <span className="text-[13px] font-bold">{meta.label}</span>
                       <span className="text-[17px] font-extrabold tabular-nums">{displayVal}</span>

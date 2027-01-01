@@ -30,6 +30,10 @@
   --color-on-cat-charity: #0F4C45;
   --color-cat-charity-border: #ADE0D7;
 
+  --color-cat-emergency: #FFF1E6;
+  --color-on-cat-emergency: #9A3412;
+  --color-cat-emergency-border: #F8C9A6;
+
   --color-navy-primary: #1B2A4A;
   --color-navy-primary-hover: #14203A;
   --color-navy-container: #E8EEF7;
@@ -124,7 +128,16 @@
   background: rgba(100, 116, 139, 0.5);
 }
 
-/* Safe area padding for mobile bottom bar */
+/* Safe area padding for notched & edge-to-edge mobile screens */
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0px, env(safe-area-inset-top));
+}
+
+.px-safe {
+  padding-left: max(0px, env(safe-area-inset-left));
+  padding-right: max(0px, env(safe-area-inset-right));
 }

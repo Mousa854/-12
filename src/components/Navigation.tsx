@@ -36,9 +36,9 @@ export function BottomNavigation({
   return (
     <nav
       aria-label="التنقل الرئيسي"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-app-surface/95 backdrop-blur-md border-t border-app-border px-2 pt-2 pb-safe"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-app-surface/95 backdrop-blur-md border-t border-app-border px-2 px-safe pt-1.5 pb-safe"
     >
-      <div className="max-w-lg mx-auto grid grid-cols-4 gap-1">
+      <div className="max-w-xl mx-auto grid grid-cols-4 gap-1">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeRoute === item.id;
@@ -48,14 +48,14 @@ export function BottomNavigation({
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`min-h-[52px] flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-primary dark:focus-visible:ring-dark-primary whitespace-nowrap ${
+              className={`min-h-[48px] sm:min-h-[52px] flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-primary dark:focus-visible:ring-dark-primary whitespace-nowrap ${
                 isActive
                   ? 'bg-navy-container text-navy-on-container dark:bg-dark-primary-container dark:text-dark-on-primary-container'
                   : 'text-app-muted hover:bg-app-surface-subtle hover:text-app-text'
               }`}
             >
               <Icon className="w-5 h-5 shrink-0" strokeWidth={isActive ? 2.4 : 1.9} aria-hidden="true" />
-              <span className="text-[12px] font-bold leading-none">{item.label}</span>
+              <span className="text-[11px] min-[360px]:text-[12px] font-bold leading-none">{item.label}</span>
             </button>
           );
         })}
@@ -74,9 +74,9 @@ export function DesktopSidebar({
   return (
     <aside
       aria-label="القائمة الجانبية"
-      className="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-app-surface border-l border-app-border p-6 justify-between"
+      className="hidden lg:flex lg:flex-col lg:w-64 xl:w-72 lg:shrink-0 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto bg-app-surface border-l border-app-border p-5 xl:p-6 justify-between gap-6"
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6 xl:gap-8">
         {/* Brand Title */}
         <div className="flex items-center gap-3 px-2">
           <div className="w-10 h-10 rounded-xl bg-navy-primary dark:bg-dark-primary text-white dark:text-dark-on-primary flex items-center justify-center shrink-0">
@@ -117,12 +117,12 @@ export function DesktopSidebar({
       </div>
 
       {/* Quiet Current Week Summary Footer */}
-      <div className="bg-navy-primary text-white dark:bg-[#13203A] rounded-2xl p-5 flex flex-col gap-2">
+      <div className="bg-navy-primary text-white dark:bg-[#13203A] rounded-2xl p-4 xl:p-5 flex flex-col gap-1.5 shrink-0">
         <span className="text-[12px] font-bold text-cat-necessary/90 tabular-nums">
           الأسبوع {formatNumber(activeWeek, useEasternDigits)} من {formatNumber(4, useEasternDigits)}
         </span>
         <span className="text-[13px] font-semibold text-white/80">المتبقي للأسبوع:</span>
-        <span className="text-xl font-extrabold tabular-nums tracking-tight">
+        <span className="text-lg xl:text-xl font-extrabold tabular-nums tracking-tight">
           {formatMoney(remainingSYP, 'SYP', useEasternDigits)}
         </span>
       </div>

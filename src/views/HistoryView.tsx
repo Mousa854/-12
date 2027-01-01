@@ -91,7 +91,7 @@ export function HistoryView({
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
-          <h1 className="text-[24px] sm:text-[28px] font-bold text-app-text leading-tight">
+          <h1 className="text-[clamp(1.375rem,4.5vw,1.75rem)] font-bold text-app-text leading-tight">
             سجل العمليات
           </h1>
           <span className="text-[14px] font-semibold text-app-muted tabular-nums">
@@ -120,8 +120,8 @@ export function HistoryView({
       </header>
 
       {/* Search + Cycle & Week Filters Row */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <label className="md:col-span-6 w-full flex items-center gap-2.5 bg-app-surface border border-app-border focus-within:border-navy-primary dark:focus-within:border-dark-primary rounded-2xl px-4 py-3 transition-colors duration-150">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-2.5 sm:gap-3">
+        <label className="sm:col-span-2 md:col-span-6 w-full flex items-center gap-2.5 bg-app-surface border border-app-border focus-within:border-navy-primary dark:focus-within:border-dark-primary rounded-2xl px-3.5 sm:px-4 py-2.5 sm:py-3 transition-colors duration-150">
           <Search className="w-5 h-5 text-app-muted shrink-0" aria-hidden="true" />
           <input
             type="search"
@@ -188,12 +188,12 @@ export function HistoryView({
       </div>
 
       {/* Category Filter Buttons */}
-      <section aria-label="تصفية حسب الصنف" className="flex flex-wrap gap-2">
+      <section aria-label="تصفية حسب الصنف" className="flex flex-wrap gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => setActiveCategory('all')}
           aria-pressed={activeCategory === 'all'}
-          className={`min-h-[40px] px-4 py-1.5 rounded-full text-[13px] font-bold border transition-colors duration-150 whitespace-nowrap ${
+          className={`min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 py-1.5 rounded-full text-[12px] sm:text-[13px] font-bold border transition-colors duration-150 whitespace-nowrap ${
             activeCategory === 'all'
               ? 'bg-navy-primary text-white border-navy-primary dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
               : 'bg-app-surface text-app-text border-app-border hover:bg-app-surface-subtle'
@@ -211,7 +211,7 @@ export function HistoryView({
               type="button"
               onClick={() => setActiveCategory(catKey)}
               aria-pressed={isActive}
-              className={`min-h-[40px] px-4 py-1.5 rounded-full text-[13px] font-bold border transition-all duration-150 whitespace-nowrap ${
+              className={`min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 py-1.5 rounded-full text-[12px] sm:text-[13px] font-bold border transition-all duration-150 whitespace-nowrap ${
                 meta.bgClass
               } ${meta.textClass} ${
                 isActive
@@ -228,7 +228,7 @@ export function HistoryView({
       {/* Grouped Transactions List */}
       <section aria-label="قائمة العمليات" className="flex flex-col gap-5">
         {groupedTransactions.length === 0 ? (
-          <div className="bg-app-surface border border-app-border rounded-2xl p-10 text-center flex flex-col items-center gap-2">
+          <div className="bg-app-surface border border-app-border rounded-2xl p-6 sm:p-10 text-center flex flex-col items-center gap-2">
             <p className="text-[17px] font-bold text-app-text">لا توجد عمليات مطابقة</p>
             <p className="text-[14px] font-semibold text-app-muted">
               جرّب تغيير كلمة البحث أو اختيار تصنيف آخر.

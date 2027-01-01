@@ -39,7 +39,7 @@ export function PWAInstallButton() {
           aria-labelledby="install-guide-title"
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md bg-app-surface border border-app-border rounded-2xl p-6 flex flex-col gap-4 shadow-xl">
+          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-app-surface border border-app-border rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <h3 id="install-guide-title" className="text-[18px] font-bold text-app-text">
                 {isIOS ? 'التثبيت على iPhone / iPad' : 'التثبيت على هاتف أندرويد'}

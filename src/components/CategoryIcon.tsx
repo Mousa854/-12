@@ -5,6 +5,7 @@ import {
   HeartHandshake,
   Home,
   Lightbulb,
+  ShieldAlert,
 } from 'lucide-react';
 import { CategoryKey } from '../types';
 
@@ -32,5 +33,7 @@ export function CategoryIcon({
       return <Gamepad2 className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
     case 'charity':
       return <HeartHandshake className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
+    case 'emergency':
+      return <ShieldAlert className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
   }
 }

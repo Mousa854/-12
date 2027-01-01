@@ -67,7 +67,7 @@ export function NewBudgetModal({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md bg-app-surface border border-app-border rounded-[24px] p-5 sm:p-6 flex flex-col gap-4 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-md bg-app-surface border border-app-border rounded-[24px] p-5 sm:p-6 flex flex-col gap-4 shadow-2xl max-h-[90dvh] overflow-y-auto"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

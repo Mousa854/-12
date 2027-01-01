@@ -177,6 +177,7 @@ export function computeWeekSummaries(
       growth: 0,
       entertainment: 0,
       charity: 0,
+      emergency: 0,
     };
     const breakdownUSD: Record<CategoryKey, number> = {
       necessary: 0,
@@ -185,6 +186,7 @@ export function computeWeekSummaries(
       growth: 0,
       entertainment: 0,
       charity: 0,
+      emergency: 0,
     };
 
     let spentSYP = 0;
