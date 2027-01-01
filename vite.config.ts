@@ -7,7 +7,7 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
-    base: '/-12/',
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
@@ -15,7 +15,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         injectRegister: false,
         manifest: {
-          id: '/-12/',
+          id: './',
           name: 'خطتي الذكية — إدارة المصروف اليومي',
           short_name: 'خطتي الذكية',
           description: 'تطبيق شخصي لإدارة المصروف اليومي وتقسيم الميزانية الشهرية إلى أرباع أسبوعية ومراقبة سقف التسرب اليومي.',
@@ -25,23 +25,23 @@ export default defineConfig(() => {
           background_color: '#F8FAFC',
           display: 'standalone',
           orientation: 'portrait',
-          start_url: '/-12/',
-          scope: '/-12/',
+          start_url: './',
+          scope: './',
           icons: [
             {
-              src: '/-12/pwa-192x192.png',
+              src: './pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/-12/pwa-512x512.png',
+              src: './pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/-12/pwa-maskable-512x512.png',
+              src: './pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -86,8 +86,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like
