@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BudgetCycle,
   BudgetSettings,
@@ -77,6 +77,15 @@ function createSeedTransactions(): Transaction[] {
       createdAt: makeDate(3, 14, 20),
     },
   ];
+}
+
+function writeStorage(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function loadSettings(): BudgetSettings {
@@ -285,36 +294,143 @@ export interface ArchivedCycleSummary {
 }
 
 export function useExpenseStore() {
-  const [settings, setSettings] = useState<BudgetSettings>(() => loadSettings());
-  const [transactions, setTransactions] = useState<Transaction[]>(() => loadTransactions());
-  const [cycles, setCycles] = useState<BudgetCycle[]>(() =>
-    loadCycles(loadSettings(), loadTransactions())
+  const initialRef = useRef<{
+    settings: BudgetSettings;
+    transactions: Transaction[];
+    cycles: BudgetCycle[];
+  } | null>(null);
+
+  if (!initialRef.current) {
+    const loadedSettings = loadSettings();
+    const loadedTransactions = loadTransactions();
+    const loadedCycles = loadCycles(loadedSettings, loadedTransactions);
+    initialRef.current = {
+      settings: loadedSettings,
+      transactions: loadedTransactions,
+      cycles: loadedCycles,
+    };
+  }
+
+  const [settings, setSettings] = useState<BudgetSettings>(initialRef.current.settings);
+  const [transactions, setTransactions] = useState<Transaction[]>(
+    initialRef.current.transactions
   );
+  const [cycles, setCycles] = useState<BudgetCycle[]>(initialRef.current.cycles);
   const [lastDeleted, setLastDeleted] = useState<Transaction | null>(null);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [settings]);
+  const settingsRef = useRef<BudgetSettings>(settings);
+  const transactionsRef = useRef<Transaction[]>(transactions);
+  const cyclesRef = useRef<BudgetCycle[]>(cycles);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [transactions]);
+  settingsRef.current = settings;
+  transactionsRef.current = transactions;
+  cyclesRef.current = cycles;
 
+  const commitSettings = useCallback((next: BudgetSettings) => {
+    settingsRef.current = next;
+    writeStorage(STORAGE_KEY_SETTINGS, next);
+    setSettings(next);
+  }, []);
+
+  const commitTransactions = useCallback((next: Transaction[]) => {
+    transactionsRef.current = next;
+    writeStorage(STORAGE_KEY_TX, next);
+    setTransactions(next);
+  }, []);
+
+  const commitCycles = useCallback((next: BudgetCycle[]) => {
+    cyclesRef.current = next;
+    writeStorage(STORAGE_KEY_CYCLES, next);
+    setCycles(next);
+  }, []);
+
+  // Ensure initial seed keys exist once (without overwriting existing valid data)
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY_CYCLES, JSON.stringify(cycles));
+      if (localStorage.getItem(STORAGE_KEY_SETTINGS) === null) {
+        writeStorage(STORAGE_KEY_SETTINGS, settingsRef.current);
+      }
+      if (localStorage.getItem(STORAGE_KEY_TX) === null) {
+        writeStorage(STORAGE_KEY_TX, transactionsRef.current);
+      }
+      if (localStorage.getItem(STORAGE_KEY_CYCLES) === null) {
+        writeStorage(STORAGE_KEY_CYCLES, cyclesRef.current);
+      }
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
-  }, [cycles]);
+
+    // Request persistent storage so mobile browsers / WebViews keep saved records
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+      navigator.storage.persist().catch(() => {
+        // Ignore if browser rejects persistence request
+      });
+    }
+  }, []);
+
+  // Keep state synced when returning via Back button (bfcache), app resume, or other tabs
+  useEffect(() => {
+    const syncFromStorage = () => {
+      try {
+        const rawSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (rawSettings !== null) {
+          const nextSettings = loadSettings();
+          if (JSON.stringify(nextSettings) !== JSON.stringify(settingsRef.current)) {
+            settingsRef.current = nextSettings;
+            setSettings(nextSettings);
+          }
+        }
+        const rawTx = localStorage.getItem(STORAGE_KEY_TX);
+        if (rawTx !== null) {
+          const nextTx = loadTransactions();
+          if (JSON.stringify(nextTx) !== JSON.stringify(transactionsRef.current)) {
+            transactionsRef.current = nextTx;
+            setTransactions(nextTx);
+          }
+        }
+        const rawCycles = localStorage.getItem(STORAGE_KEY_CYCLES);
+        if (rawCycles !== null) {
+          const nextCycles = loadCycles(settingsRef.current, transactionsRef.current);
+          if (JSON.stringify(nextCycles) !== JSON.stringify(cyclesRef.current)) {
+            cyclesRef.current = nextCycles;
+            setCycles(nextCycles);
+          }
+        }
+      } catch {
+        // Ignore read errors
+      }
+    };
+
+    const flushToStorage = () => {
+      writeStorage(STORAGE_KEY_SETTINGS, settingsRef.current);
+      writeStorage(STORAGE_KEY_TX, transactionsRef.current);
+      writeStorage(STORAGE_KEY_CYCLES, cyclesRef.current);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushToStorage();
+      } else if (document.visibilityState === 'visible') {
+        syncFromStorage();
+      }
+    };
+
+    const handlePageShow = () => {
+      syncFromStorage();
+    };
+
+    window.addEventListener('storage', syncFromStorage);
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('pagehide', flushToStorage);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('storage', syncFromStorage);
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('pagehide', flushToStorage);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -344,131 +460,151 @@ export function useExpenseStore() {
 
   const addTransaction = useCallback(
     (input: AddTransactionInput): Transaction => {
+      const currentSettings = settingsRef.current;
+      const currentCycles = cyclesRef.current;
+      const currentActiveCycle =
+        currentCycles.find((c) => !c.endedAt) ?? currentCycles[currentCycles.length - 1];
+
       const entry: Transaction = {
         id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         amount: Math.round(input.amount),
         currency: input.currency,
         category: input.category,
         note: input.note.trim(),
-        week: input.week ?? settings.activeWeek,
-        cycleId: activeCycle.id,
+        week: input.week ?? currentSettings.activeWeek,
+        cycleId: currentActiveCycle.id,
         createdAt: new Date().toISOString(),
       };
-      setTransactions((prev) => [entry, ...prev]);
+      commitTransactions([entry, ...transactionsRef.current]);
       return entry;
     },
-    [settings.activeWeek, activeCycle.id]
+    [commitTransactions]
   );
 
-  const deleteTransaction = useCallback((id: string) => {
-    setTransactions((prev) => {
+  const deleteTransaction = useCallback(
+    (id: string) => {
+      const prev = transactionsRef.current;
       const found = prev.find((tx) => tx.id === id) ?? null;
       if (found) setLastDeleted(found);
-      return prev.filter((tx) => tx.id !== id);
-    });
-  }, []);
+      commitTransactions(prev.filter((tx) => tx.id !== id));
+    },
+    [commitTransactions]
+  );
 
   const undoDelete = useCallback(() => {
     setLastDeleted((deleted) => {
       if (!deleted) return null;
-      setTransactions((prev) => {
-        if (prev.some((tx) => tx.id === deleted.id)) return prev;
-        return [deleted, ...prev].sort(
+      const prev = transactionsRef.current;
+      if (!prev.some((tx) => tx.id === deleted.id)) {
+        const next = [deleted, ...prev].sort(
           (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
-      });
+        commitTransactions(next);
+      }
       return null;
     });
-  }, []);
+  }, [commitTransactions]);
 
   const dismissUndo = useCallback(() => setLastDeleted(null), []);
 
   const updateSettings = useCallback(
     (partial: Partial<BudgetSettings>) => {
-      setSettings((prev) => ({ ...prev, ...partial }));
+      const nextSettings = { ...settingsRef.current, ...partial };
+      commitSettings(nextSettings);
+
       if (
         typeof partial.monthlyBudgetSYP === 'number' ||
         typeof partial.dailyLeakCapSYP === 'number'
       ) {
-        setCycles((prev) =>
-          prev.map((c) =>
-            c.id === activeCycle.id
-              ? {
-                  ...c,
-                  monthlyBudgetSYP:
-                    typeof partial.monthlyBudgetSYP === 'number'
-                      ? partial.monthlyBudgetSYP
-                      : c.monthlyBudgetSYP,
-                  dailyLeakCapSYP:
-                    typeof partial.dailyLeakCapSYP === 'number'
-                      ? partial.dailyLeakCapSYP
-                      : c.dailyLeakCapSYP,
-                }
-              : c
-          )
+        const currentCycles = cyclesRef.current;
+        const currentActiveCycle =
+          currentCycles.find((c) => !c.endedAt) ?? currentCycles[currentCycles.length - 1];
+        const nextCycles = currentCycles.map((c) =>
+          c.id === currentActiveCycle.id
+            ? {
+                ...c,
+                monthlyBudgetSYP:
+                  typeof partial.monthlyBudgetSYP === 'number'
+                    ? partial.monthlyBudgetSYP
+                    : c.monthlyBudgetSYP,
+                dailyLeakCapSYP:
+                  typeof partial.dailyLeakCapSYP === 'number'
+                    ? partial.dailyLeakCapSYP
+                    : c.dailyLeakCapSYP,
+              }
+            : c
         );
+        commitCycles(nextCycles);
       }
     },
-    [activeCycle.id]
+    [commitSettings, commitCycles]
   );
 
-  const setActiveWeek = useCallback((week: WeekNumber) => {
-    setSettings((prev) => ({ ...prev, activeWeek: week }));
-  }, []);
+  const setActiveWeek = useCallback(
+    (week: WeekNumber) => {
+      commitSettings({ ...settingsRef.current, activeWeek: week });
+    },
+    [commitSettings]
+  );
 
   const startNewBudgetCycle = useCallback(
     (input?: StartNewCycleInput) => {
+      const currentSettings = settingsRef.current;
+      const currentCycles = cyclesRef.current;
+      const currentActiveCycle =
+        currentCycles.find((c) => !c.endedAt) ?? currentCycles[currentCycles.length - 1];
       const nowIso = new Date().toISOString();
       const nextBudget =
         input?.newMonthlyBudgetSYP && input.newMonthlyBudgetSYP > 0
           ? input.newMonthlyBudgetSYP
-          : settings.monthlyBudgetSYP;
+          : currentSettings.monthlyBudgetSYP;
 
-      const nextIndex = cycles.length + 1;
+      const nextIndex = currentCycles.length + 1;
       const newCycle: BudgetCycle = {
         id: `cycle-${Date.now()}`,
         name: input?.newCycleName?.trim() || `الميزانية ${nextIndex}`,
         monthlyBudgetSYP: nextBudget,
-        dailyLeakCapSYP: settings.dailyLeakCapSYP,
+        dailyLeakCapSYP: currentSettings.dailyLeakCapSYP,
         startedAt: nowIso,
       };
 
-      setCycles((prev) => [
-        ...prev.map((c) =>
-          c.id === activeCycle.id
+      const nextCycles = [
+        ...currentCycles.map((c) =>
+          c.id === currentActiveCycle.id
             ? {
                 ...c,
                 name: input?.previousCycleName?.trim() || c.name,
-                monthlyBudgetSYP: settings.monthlyBudgetSYP,
-                dailyLeakCapSYP: settings.dailyLeakCapSYP,
+                monthlyBudgetSYP: currentSettings.monthlyBudgetSYP,
+                dailyLeakCapSYP: currentSettings.dailyLeakCapSYP,
                 endedAt: nowIso,
               }
             : c
         ),
         newCycle,
-      ]);
+      ];
 
-      setSettings((prev) => ({
-        ...prev,
+      commitCycles(nextCycles);
+      commitSettings({
+        ...currentSettings,
         monthlyBudgetSYP: nextBudget,
         activeWeek: 1,
-      }));
+      });
     },
-    [activeCycle.id, cycles.length, settings.monthlyBudgetSYP, settings.dailyLeakCapSYP]
+    [commitCycles, commitSettings]
   );
 
   const resetDemoData = useCallback(() => {
     const seeds = createSeedTransactions();
-    setTransactions(seeds);
-    setSettings(DEFAULT_SETTINGS);
-    setCycles([createInitialCycle(DEFAULT_SETTINGS, seeds)]);
+    commitTransactions(seeds);
+    commitSettings(DEFAULT_SETTINGS);
+    commitCycles([createInitialCycle(DEFAULT_SETTINGS, seeds)]);
     setLastDeleted(null);
-  }, []);
+  }, [commitTransactions, commitSettings, commitCycles]);
 
   const clearAllTransactions = useCallback(() => {
-    setTransactions([]);
+    commitTransactions([]);
     setLastDeleted(null);
-  }, []);
+  }, [commitTransactions]);
 
   const weekSummaries: WeekSummary[] = useMemo(
     () =>

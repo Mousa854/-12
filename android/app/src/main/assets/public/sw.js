@@ -78,7 +78,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "registerSW.js",
-    "revision": "1872c500de691dce40960bb85481de07"
+    "revision": "a4c3629bcb9ffbbfe36ae70e3f713a0b"
   }, {
     "url": "pwa-maskable-512x512.png",
     "revision": "696425e0a09a30862704da011694483c"
@@ -90,7 +90,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "7d57975e293c75c4fc735cbacbde02cc"
   }, {
     "url": "index.html",
-    "revision": "a4f7573f4639cd9640b7f614ff11d56e"
+    "revision": "fe4e306411c4c61a7db8abb26d0421b4"
   }, {
     "url": "icon.svg",
     "revision": "41e6ff2ab87fe22e03efdbf3a801b09d"
@@ -101,10 +101,10 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "apple-touch-icon.png",
     "revision": "13626df3b25f4a523eded9aa760b5514"
   }, {
-    "url": "assets/index-DZAK3_Pr.css",
+    "url": "assets/index-mm99dX-9.js",
     "revision": null
   }, {
-    "url": "assets/index-DEYj__pP.js",
+    "url": "assets/index-1rp-ca6Q.css",
     "revision": null
   }, {
     "url": "apple-touch-icon.png",
@@ -123,7 +123,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "696425e0a09a30862704da011694483c"
   }, {
     "url": "manifest.webmanifest",
-    "revision": "9ea0b0eaa91e2f385153020dbff1466e"
+    "revision": "fc03d63fd18cc33e093065f9853df564"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html")));

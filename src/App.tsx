@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BottomNavigation, DesktopSidebar } from './components/Navigation';
 import { NewBudgetModal } from './components/NewBudgetModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -15,8 +15,15 @@ import { HomeView } from './views/HomeView';
 import { QuartersView } from './views/QuartersView';
 import { SettingsView } from './views/SettingsView';
 
+const VALID_ROUTES: AppRoute[] = ['home', 'quarters', 'history', 'settings'];
+
+function getRouteFromHash(): AppRoute {
+  const hash = window.location.hash.replace(/^#/, '');
+  return VALID_ROUTES.includes(hash as AppRoute) ? (hash as AppRoute) : 'home';
+}
+
 export default function App() {
-  const [activeRoute, setActiveRoute] = useState<AppRoute>('home');
+  const [activeRoute, setActiveRoute] = useState<AppRoute>(() => getRouteFromHash());
   const [newBudgetModalOpen, setNewBudgetModalOpen] = useState(false);
 
   const {
@@ -44,10 +51,48 @@ export default function App() {
 
   const currentSpentSYP = weekSummaries.reduce((sum, w) => sum + w.spentSYP, 0);
 
-  const handleNavigate = (route: AppRoute) => {
+  useEffect(() => {
+    const syncFromHistory = () => {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (hash === 'new-budget') {
+        setNewBudgetModalOpen(true);
+        return;
+      }
+      setNewBudgetModalOpen(false);
+      setActiveRoute(VALID_ROUTES.includes(hash as AppRoute) ? (hash as AppRoute) : 'home');
+    };
+
+    window.addEventListener('popstate', syncFromHistory);
+    window.addEventListener('hashchange', syncFromHistory);
+    return () => {
+      window.removeEventListener('popstate', syncFromHistory);
+      window.removeEventListener('hashchange', syncFromHistory);
+    };
+  }, []);
+
+  const handleNavigate = useCallback((route: AppRoute) => {
+    setNewBudgetModalOpen(false);
     setActiveRoute(route);
+    const targetHash = `#${route}`;
+    if (window.location.hash !== targetHash) {
+      window.history.pushState({ route }, '', targetHash);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
+
+  const handleOpenNewBudgetModal = useCallback(() => {
+    setNewBudgetModalOpen(true);
+    if (window.location.hash !== '#new-budget') {
+      window.history.pushState({ modal: 'new-budget', route: activeRoute }, '', '#new-budget');
+    }
+  }, [activeRoute]);
+
+  const handleCloseNewBudgetModal = useCallback(() => {
+    setNewBudgetModalOpen(false);
+    if (window.location.hash === '#new-budget') {
+      window.history.back();
+    }
+  }, []);
 
   return (
     <div
@@ -86,7 +131,7 @@ export default function App() {
             weeklyShareSYP={weeklyShareSYP}
             weekSummaries={weekSummaries}
             onSetActiveWeek={setActiveWeek}
-            onOpenNewBudgetModal={() => setNewBudgetModalOpen(true)}
+            onOpenNewBudgetModal={handleOpenNewBudgetModal}
           />
         )}
 
@@ -105,7 +150,7 @@ export default function App() {
             settings={settings}
             transactionCount={transactions.length}
             onUpdateSettings={updateSettings}
-            onOpenNewBudgetModal={() => setNewBudgetModalOpen(true)}
+            onOpenNewBudgetModal={handleOpenNewBudgetModal}
             onResetDemoData={resetDemoData}
             onClearAllTransactions={clearAllTransactions}
           />
@@ -118,7 +163,7 @@ export default function App() {
       {/* New Budget Cycle Modal */}
       <NewBudgetModal
         open={newBudgetModalOpen}
-        onClose={() => setNewBudgetModalOpen(false)}
+        onClose={handleCloseNewBudgetModal}
         activeCycle={activeCycle}
         nextCycleIndex={cycles.length + 1}
         currentMonthlyBudgetSYP={settings.monthlyBudgetSYP}
@@ -127,7 +172,10 @@ export default function App() {
         useEasternDigits={settings.useEasternDigits}
         onConfirm={(input) => {
           startNewBudgetCycle(input);
+          setNewBudgetModalOpen(false);
           setActiveRoute('quarters');
+          window.history.replaceState({ route: 'quarters' }, '', '#quarters');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
 

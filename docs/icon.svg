@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="خطتي الذكية">
+  <rect width="512" height="512" rx="112" fill="#1B2A4A"/>
+  <rect x="116" y="152" width="280" height="216" rx="34" fill="#E3F0FA"/>
+  <path d="M116 206 C116 176 138 152 168 152 L344 152 C374 152 396 176 396 206 L396 218 L116 218 Z" fill="#B3D4EC"/>
+  <rect x="292" y="246" width="112" height="62" rx="22" fill="#1B2A4A"/>
+  <circle cx="328" cy="277" r="13" fill="#FEF6DF"/>
+  <rect x="160" y="264" width="96" height="20" rx="10" fill="#1B2A4A" opacity="0.22"/>
+  <rect x="160" y="302" width="64" height="16" rx="8" fill="#1B2A4A" opacity="0.16"/>
+</svg>
