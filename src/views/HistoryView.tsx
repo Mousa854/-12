@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, Copy, Search, X } from 'lucide-react';
 import { TransactionRow } from '../components/TransactionRow';
 import {
+  BudgetCycle,
   BudgetSettings,
   CATEGORY_META,
   CATEGORY_ORDER,
@@ -16,21 +17,27 @@ import {
   getRelativeDayGroup,
   normalizeDigits,
 } from '../utils/format';
+import { DEFAULT_CYCLE_ID } from '../store/useExpenseStore';
 
 interface HistoryViewProps {
   settings: BudgetSettings;
   transactions: Transaction[];
+  cycles: BudgetCycle[];
+  activeCycleId: string;
   onDeleteTransaction: (id: string) => void;
 }
 
 export function HistoryView({
   settings,
   transactions,
+  cycles,
+  activeCycleId,
   onDeleteTransaction,
 }: HistoryViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryKey | 'all'>('all');
   const [weekFilter, setWeekFilter] = useState<WeekNumber | 'all'>('all');
+  const [cycleFilter, setCycleFilter] = useState<string>(activeCycleId);
   const [copySuccess, setCopySuccess] = useState(false);
 
   const eastern = settings.useEasternDigits;
@@ -38,6 +45,8 @@ export function HistoryView({
   const filteredTransactions = useMemo(() => {
     const q = normalizeDigits(searchQuery.trim()).toLowerCase();
     return transactions.filter((tx) => {
+      const txCycleId = tx.cycleId ?? DEFAULT_CYCLE_ID;
+      if (cycleFilter !== 'all' && txCycleId !== cycleFilter) return false;
       if (activeCategory !== 'all' && tx.category !== activeCategory) return false;
       if (weekFilter !== 'all' && tx.week !== weekFilter) return false;
       if (!q) return true;
@@ -47,7 +56,7 @@ export function HistoryView({
       ).toLowerCase();
       return haystack.includes(q);
     });
-  }, [transactions, activeCategory, weekFilter, searchQuery]);
+  }, [transactions, cycleFilter, activeCategory, weekFilter, searchQuery]);
 
   const groupedTransactions = useMemo(() => {
     const groups: { label: string; items: Transaction[] }[] = [];
@@ -110,9 +119,9 @@ export function HistoryView({
         </button>
       </header>
 
-      {/* Search + Week Filter Row */}
+      {/* Search + Cycle & Week Filters Row */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <label className="md:col-span-8 w-full flex items-center gap-2.5 bg-app-surface border border-app-border focus-within:border-navy-primary dark:focus-within:border-dark-primary rounded-2xl px-4 py-3 transition-colors duration-150">
+        <label className="md:col-span-6 w-full flex items-center gap-2.5 bg-app-surface border border-app-border focus-within:border-navy-primary dark:focus-within:border-dark-primary rounded-2xl px-4 py-3 transition-colors duration-150">
           <Search className="w-5 h-5 text-app-muted shrink-0" aria-hidden="true" />
           <input
             type="search"
@@ -133,7 +142,29 @@ export function HistoryView({
           )}
         </label>
 
-        <div className="md:col-span-4">
+        <div className="md:col-span-3">
+          <label htmlFor="cycle-filter" className="sr-only">
+            تصفية حسب دورة الميزانية
+          </label>
+          <select
+            id="cycle-filter"
+            value={cycleFilter}
+            onChange={(e) => setCycleFilter(e.target.value)}
+            className="w-full min-h-[48px] bg-app-surface border border-app-border focus:border-navy-primary dark:focus:border-dark-primary rounded-2xl px-4 py-2.5 text-[14px] font-bold text-app-text focus:outline-none focus:ring-0"
+          >
+            <option value="all">كل الميزانيات</option>
+            {cycles
+              .slice()
+              .reverse()
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} {c.id === activeCycleId ? '(الحالية)' : '(محفوظة)'}
+                </option>
+              ))}
+          </select>
+        </div>
+
+        <div className="md:col-span-3">
           <label htmlFor="week-filter" className="sr-only">
             تصفية حسب الأسبوع
           </label>

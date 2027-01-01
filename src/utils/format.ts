@@ -105,6 +105,17 @@ export function formatShortTimestamp(iso: string, useEasternDigits = false): str
   return group;
 }
 
+export function formatShortDateArabic(iso: string, useEasternDigits = false): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const formatted = date.toLocaleDateString('ar-SY', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  return useEasternDigits ? toEasternDigits(formatted) : formatted;
+}
+
 export async function copyTextSafely(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -166,6 +177,8 @@ export function buildFridayReport(
         : ''
     }`,
     `تطوير عام (ع): ${formatMoney(summary.breakdownSYP.growth, 'SYP', useEasternDigits)}`,
+    `تسالي (ل): ${formatMoney(summary.breakdownSYP.entertainment, 'SYP', useEasternDigits)}`,
+    `صدقة (ص): ${formatMoney(summary.breakdownSYP.charity, 'SYP', useEasternDigits)}`,
   ].join('\n');
 }
 

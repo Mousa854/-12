@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import { BottomNavigation, DesktopSidebar } from './components/Navigation';
+import { NewBudgetModal } from './components/NewBudgetModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { UndoToast } from './components/UndoToast';
 import { useExpenseStore } from './store/useExpenseStore';
@@ -16,9 +17,15 @@ import { SettingsView } from './views/SettingsView';
 
 export default function App() {
   const [activeRoute, setActiveRoute] = useState<AppRoute>('home');
+  const [newBudgetModalOpen, setNewBudgetModalOpen] = useState(false);
+
   const {
     settings,
     transactions,
+    activeCycle,
+    cycles,
+    activeCycleTransactions,
+    archivedCycles,
     weeklyShareSYP,
     weekSummaries,
     activeWeekSummary,
@@ -30,9 +37,12 @@ export default function App() {
     dismissUndo,
     updateSettings,
     setActiveWeek,
+    startNewBudgetCycle,
     resetDemoData,
     clearAllTransactions,
   } = useExpenseStore();
+
+  const currentSpentSYP = weekSummaries.reduce((sum, w) => sum + w.spentSYP, 0);
 
   const handleNavigate = (route: AppRoute) => {
     setActiveRoute(route);
@@ -61,7 +71,7 @@ export default function App() {
             settings={settings}
             activeWeekSummary={activeWeekSummary}
             leakTodaySYP={leakTodaySYP}
-            recentTransactions={transactions.slice(0, 4)}
+            recentTransactions={activeCycleTransactions.slice(0, 4)}
             onAddTransaction={addTransaction}
             onDeleteTransaction={deleteTransaction}
             onNavigate={handleNavigate}
@@ -71,9 +81,12 @@ export default function App() {
         {activeRoute === 'quarters' && (
           <QuartersView
             settings={settings}
+            activeCycle={activeCycle}
+            archivedCycles={archivedCycles}
             weeklyShareSYP={weeklyShareSYP}
             weekSummaries={weekSummaries}
             onSetActiveWeek={setActiveWeek}
+            onOpenNewBudgetModal={() => setNewBudgetModalOpen(true)}
           />
         )}
 
@@ -81,6 +94,8 @@ export default function App() {
           <HistoryView
             settings={settings}
             transactions={transactions}
+            cycles={cycles}
+            activeCycleId={activeCycle.id}
             onDeleteTransaction={deleteTransaction}
           />
         )}
@@ -90,6 +105,7 @@ export default function App() {
             settings={settings}
             transactionCount={transactions.length}
             onUpdateSettings={updateSettings}
+            onOpenNewBudgetModal={() => setNewBudgetModalOpen(true)}
             onResetDemoData={resetDemoData}
             onClearAllTransactions={clearAllTransactions}
           />
@@ -98,6 +114,22 @@ export default function App() {
 
       {/* Mobile Sticky Bottom Navigation */}
       <BottomNavigation activeRoute={activeRoute} onNavigate={handleNavigate} />
+
+      {/* New Budget Cycle Modal */}
+      <NewBudgetModal
+        open={newBudgetModalOpen}
+        onClose={() => setNewBudgetModalOpen(false)}
+        activeCycle={activeCycle}
+        nextCycleIndex={cycles.length + 1}
+        currentMonthlyBudgetSYP={settings.monthlyBudgetSYP}
+        currentSpentSYP={currentSpentSYP}
+        currentTransactionCount={activeCycleTransactions.length}
+        useEasternDigits={settings.useEasternDigits}
+        onConfirm={(input) => {
+          startNewBudgetCycle(input);
+          setActiveRoute('quarters');
+        }}
+      />
 
       {/* Undo Delete Toast */}
       <UndoToast

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, CheckCircle2, Moon, RotateCcw, Sun, Trash2 } from 'lucide-react';
+import { Check, CheckCircle2, Moon, RefreshCw, RotateCcw, Sun, Trash2 } from 'lucide-react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { BudgetSettings } from '../types';
 import { formatMoney, formatNumber, parseNumericInput } from '../utils/format';
@@ -8,6 +8,7 @@ interface SettingsViewProps {
   settings: BudgetSettings;
   transactionCount: number;
   onUpdateSettings: (partial: Partial<BudgetSettings>) => void;
+  onOpenNewBudgetModal: () => void;
   onResetDemoData: () => void;
   onClearAllTransactions: () => void;
 }
@@ -16,6 +17,7 @@ export function SettingsView({
   settings,
   transactionCount,
   onUpdateSettings,
+  onOpenNewBudgetModal,
   onResetDemoData,
   onClearAllTransactions,
 }: SettingsViewProps) {
@@ -237,6 +239,29 @@ export function SettingsView({
           </>
         )}
       </button>
+
+      {/* Budget Cycle Renewal Section */}
+      <section
+        aria-label="تجديد بداية الميزانية"
+        className="bg-app-surface border border-app-border rounded-[20px] p-5 flex flex-col gap-3"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[16px] font-bold text-app-text">تجديد بداية الميزانية</h2>
+          <p className="text-[13px] font-semibold text-app-muted leading-relaxed">
+            ابدأ 4 أرباع أسبوعية جديدة من الأسبوع 1 مع حفظ الميزانية الحالية وجميع عملياتها في الأرشيف والسجل.
+          </p>
+        </div>
+        <div>
+          <button
+            type="button"
+            onClick={onOpenNewBudgetModal}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-navy-container text-navy-on-container dark:bg-dark-primary-container dark:text-dark-on-primary-container border border-app-border text-[14px] font-bold inline-flex items-center gap-2 hover:opacity-90 transition-opacity"
+          >
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+            <span>بدء 4 أرباع جديدة</span>
+          </button>
+        </div>
+      </section>
 
       {/* Android & Mobile Installation Section */}
       <section

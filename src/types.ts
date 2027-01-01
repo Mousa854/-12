@@ -1,4 +1,10 @@
-export type CategoryKey = 'necessary' | 'leak' | 'company' | 'growth';
+export type CategoryKey =
+  | 'necessary'
+  | 'leak'
+  | 'company'
+  | 'growth'
+  | 'entertainment'
+  | 'charity';
 
 export type Currency = 'SYP' | 'USD';
 
@@ -13,8 +19,18 @@ export interface Transaction {
   category: CategoryKey;
   note: string;
   week: WeekNumber;
+  cycleId?: string;
   /** ISO date string for accurate grouping and sorting */
   createdAt: string;
+}
+
+export interface BudgetCycle {
+  id: string;
+  name: string;
+  monthlyBudgetSYP: number;
+  dailyLeakCapSYP: number;
+  startedAt: string;
+  endedAt?: string;
 }
 
 export interface BudgetSettings {
@@ -89,9 +105,40 @@ export const CATEGORY_META: Record<CategoryKey, CategoryMeta> = {
     barClass: 'bg-[#925A00] dark:bg-[#FBBF24]',
     iconBgClass: 'bg-cat-growth text-on-cat-growth dark:bg-[#422F0C] dark:text-[#FDE68A]',
   },
+  entertainment: {
+    key: 'entertainment',
+    label: 'تسالي (ل)',
+    shortLabel: 'تسالي',
+    code: 'ل',
+    description: 'ترفيه، نزهات، وأوقات ممتعة',
+    bgClass: 'bg-cat-entertainment dark:bg-[#2A1D42]',
+    textClass: 'text-on-cat-entertainment dark:text-[#DDD6FE]',
+    borderClass: 'border-cat-entertainment-border dark:border-[#533780]',
+    barClass: 'bg-[#5B21B6] dark:bg-[#A78BFA]',
+    iconBgClass: 'bg-cat-entertainment text-on-cat-entertainment dark:bg-[#342452] dark:text-[#DDD6FE]',
+  },
+  charity: {
+    key: 'charity',
+    label: 'صدقة (ص)',
+    shortLabel: 'صدقة',
+    code: 'ص',
+    description: 'صدقات، زكاة، ومساعدة الغير',
+    bgClass: 'bg-cat-charity dark:bg-[#122F2C]',
+    textClass: 'text-on-cat-charity dark:text-[#99F6E4]',
+    borderClass: 'border-cat-charity-border dark:border-[#1E5953]',
+    barClass: 'bg-[#0F766E] dark:bg-[#2DD4BF]',
+    iconBgClass: 'bg-cat-charity text-on-cat-charity dark:bg-[#163B37] dark:text-[#99F6E4]',
+  },
 };
 
-export const CATEGORY_ORDER: CategoryKey[] = ['necessary', 'leak', 'company', 'growth'];
+export const CATEGORY_ORDER: CategoryKey[] = [
+  'necessary',
+  'leak',
+  'company',
+  'growth',
+  'entertainment',
+  'charity',
+];
 
 export interface WeekSummary {
   week: WeekNumber;

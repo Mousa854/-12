@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  BudgetCycle,
   BudgetSettings,
   CategoryKey,
   Currency,
@@ -11,6 +12,9 @@ import { isSameDay } from '../utils/format';
 
 const STORAGE_KEY_TX = 'smart_plan_transactions_v1';
 const STORAGE_KEY_SETTINGS = 'smart_plan_settings_v1';
+const STORAGE_KEY_CYCLES = 'smart_plan_cycles_v1';
+
+export const DEFAULT_CYCLE_ID = 'cycle-1';
 
 export const DEFAULT_SETTINGS: BudgetSettings = {
   monthlyBudgetSYP: 2_500_000,
@@ -39,6 +43,7 @@ function createSeedTransactions(): Transaction[] {
       category: 'necessary',
       note: 'مشتريات منزلية',
       week: 1,
+      cycleId: DEFAULT_CYCLE_ID,
       createdAt: makeDate(0, 10, 30),
     },
     {
@@ -48,6 +53,7 @@ function createSeedTransactions(): Transaction[] {
       category: 'leak',
       note: 'قهوة سريعة',
       week: 1,
+      cycleId: DEFAULT_CYCLE_ID,
       createdAt: makeDate(0, 9, 15),
     },
     {
@@ -57,6 +63,7 @@ function createSeedTransactions(): Transaction[] {
       category: 'growth',
       note: 'اشتراك كتاب',
       week: 1,
+      cycleId: DEFAULT_CYCLE_ID,
       createdAt: makeDate(1, 16, 0),
     },
     {
@@ -66,6 +73,7 @@ function createSeedTransactions(): Transaction[] {
       category: 'company',
       note: 'استضافة وخوادم',
       week: 1,
+      cycleId: DEFAULT_CYCLE_ID,
       createdAt: makeDate(3, 14, 20),
     },
   ];
@@ -113,10 +121,142 @@ function loadTransactions(): Transaction[] {
     if (!raw) return createSeedTransactions();
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return createSeedTransactions();
-    return parsed as Transaction[];
+    return (parsed as Transaction[]).map((tx) => ({
+      ...tx,
+      cycleId: tx.cycleId ?? DEFAULT_CYCLE_ID,
+    }));
   } catch {
     return createSeedTransactions();
   }
+}
+
+function createInitialCycle(initialSettings: BudgetSettings, txs: Transaction[]): BudgetCycle {
+  const earliest = txs.reduce((min, tx) => {
+    const t = new Date(tx.createdAt).getTime();
+    return Number.isFinite(t) && t < min ? t : min;
+  }, Date.now());
+
+  return {
+    id: DEFAULT_CYCLE_ID,
+    name: 'الميزانية 1',
+    monthlyBudgetSYP: initialSettings.monthlyBudgetSYP,
+    dailyLeakCapSYP: initialSettings.dailyLeakCapSYP,
+    startedAt: new Date(earliest).toISOString(),
+  };
+}
+
+function loadCycles(initialSettings: BudgetSettings, txs: Transaction[]): BudgetCycle[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_CYCLES);
+    if (!raw) return [createInitialCycle(initialSettings, txs)];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return [createInitialCycle(initialSettings, txs)];
+    }
+    return parsed as BudgetCycle[];
+  } catch {
+    return [createInitialCycle(initialSettings, txs)];
+  }
+}
+
+export function computeWeekSummaries(
+  cycleTransactions: Transaction[],
+  monthlyBudgetSYP: number,
+  dailyLeakCapSYP: number,
+  activeWeek: WeekNumber
+): WeekSummary[] {
+  const weeklyShareSYP = Math.round(monthlyBudgetSYP / 4);
+  const weeks: WeekNumber[] = [1, 2, 3, 4];
+
+  return weeks.map((week) => {
+    const weekTxs = cycleTransactions.filter((tx) => tx.week === week);
+    const breakdownSYP: Record<CategoryKey, number> = {
+      necessary: 0,
+      leak: 0,
+      company: 0,
+      growth: 0,
+      entertainment: 0,
+      charity: 0,
+    };
+    const breakdownUSD: Record<CategoryKey, number> = {
+      necessary: 0,
+      leak: 0,
+      company: 0,
+      growth: 0,
+      entertainment: 0,
+      charity: 0,
+    };
+
+    let spentSYP = 0;
+    let companyUSD = 0;
+
+    for (const tx of weekTxs) {
+      if (tx.currency === 'SYP') {
+        breakdownSYP[tx.category] += tx.amount;
+        spentSYP += tx.amount;
+      } else {
+        breakdownUSD[tx.category] += tx.amount;
+        companyUSD += tx.amount;
+      }
+    }
+
+    const remainingSYP = Math.max(0, weeklyShareSYP - spentSYP);
+    const status: WeekSummary['status'] =
+      week === activeWeek
+        ? 'active'
+        : week < activeWeek
+        ? 'completed'
+        : 'upcoming';
+
+    const weeklyLeakCap = dailyLeakCapSYP * 7;
+    let evaluation: WeekSummary['evaluation'];
+    if (spentSYP > weeklyShareSYP) {
+      evaluation = {
+        label: 'تحتاج انتباه',
+        toneClass:
+          'bg-cat-leak text-on-cat-leak border border-cat-leak-border dark:bg-[#3B1618] dark:text-[#FECACA] dark:border-[#6B262B]',
+        reason: 'تم تجاوز الحصة الأسبوعية المخصصة.',
+      };
+    } else if (dailyLeakCapSYP > 0 && breakdownSYP.leak > weeklyLeakCap) {
+      evaluation = {
+        label: 'تحتاج انتباه',
+        toneClass:
+          'bg-cat-leak text-on-cat-leak border border-cat-leak-border dark:bg-[#3B1618] dark:text-[#FECACA] dark:border-[#6B262B]',
+        reason: 'مصاريف التسرب تجاوزت السقف الأسبوعي.',
+      };
+    } else if (
+      spentSYP > weeklyShareSYP * 0.85 ||
+      (dailyLeakCapSYP > 0 && breakdownSYP.leak > weeklyLeakCap * 0.7)
+    ) {
+      evaluation = {
+        label: 'جيد',
+        toneClass:
+          'bg-cat-growth text-on-cat-growth border border-cat-growth-border dark:bg-[#362609] dark:text-[#FDE68A] dark:border-[#694B14]',
+        reason: 'الإنفاق ضمن الحدود مع اقتراب طفيف من السقف.',
+      };
+    } else {
+      evaluation = {
+        label: 'ممتاز',
+        toneClass:
+          'bg-cat-company text-on-cat-company border border-cat-company-border dark:bg-[#132E1F] dark:text-[#BBF7D0] dark:border-[#1E5636]',
+        reason: 'إنفاق متوازن ضمن الحصة الأسبوعية والسقف اليومي.',
+      };
+    }
+
+    return {
+      week,
+      allocatedSYP: weeklyShareSYP,
+      spentSYP,
+      remainingSYP,
+      companyUSD,
+      companySYP: breakdownSYP.company,
+      breakdownSYP,
+      breakdownUSD,
+      transactionCount: weekTxs.length,
+      status,
+      evaluation,
+    };
+  });
 }
 
 export interface AddTransactionInput {
@@ -127,9 +267,27 @@ export interface AddTransactionInput {
   week?: WeekNumber;
 }
 
+export interface StartNewCycleInput {
+  previousCycleName?: string;
+  newCycleName?: string;
+  newMonthlyBudgetSYP?: number;
+}
+
+export interface ArchivedCycleSummary {
+  cycle: BudgetCycle;
+  weekSummaries: WeekSummary[];
+  totalSpentSYP: number;
+  totalRemainingSYP: number;
+  totalCompanyUSD: number;
+  transactionCount: number;
+}
+
 export function useExpenseStore() {
   const [settings, setSettings] = useState<BudgetSettings>(() => loadSettings());
   const [transactions, setTransactions] = useState<Transaction[]>(() => loadTransactions());
+  const [cycles, setCycles] = useState<BudgetCycle[]>(() =>
+    loadCycles(loadSettings(), loadTransactions())
+  );
   const [lastDeleted, setLastDeleted] = useState<Transaction | null>(null);
 
   useEffect(() => {
@@ -149,6 +307,14 @@ export function useExpenseStore() {
   }, [transactions]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_CYCLES, JSON.stringify(cycles));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [cycles]);
+
+  useEffect(() => {
     const root = document.documentElement;
     if (settings.darkMode) {
       root.classList.add('dark');
@@ -156,6 +322,18 @@ export function useExpenseStore() {
       root.classList.remove('dark');
     }
   }, [settings.darkMode]);
+
+  const activeCycle = useMemo(() => {
+    return cycles.find((c) => !c.endedAt) ?? cycles[cycles.length - 1];
+  }, [cycles]);
+
+  const activeCycleTransactions = useMemo(
+    () =>
+      transactions.filter(
+        (tx) => (tx.cycleId ?? DEFAULT_CYCLE_ID) === activeCycle.id
+      ),
+    [transactions, activeCycle.id]
+  );
 
   const weeklyShareSYP = useMemo(
     () => Math.round(settings.monthlyBudgetSYP / 4),
@@ -171,12 +349,13 @@ export function useExpenseStore() {
         category: input.category,
         note: input.note.trim(),
         week: input.week ?? settings.activeWeek,
+        cycleId: activeCycle.id,
         createdAt: new Date().toISOString(),
       };
       setTransactions((prev) => [entry, ...prev]);
       return entry;
     },
-    [settings.activeWeek]
+    [settings.activeWeek, activeCycle.id]
   );
 
   const deleteTransaction = useCallback((id: string) => {
@@ -202,17 +381,85 @@ export function useExpenseStore() {
 
   const dismissUndo = useCallback(() => setLastDeleted(null), []);
 
-  const updateSettings = useCallback((partial: Partial<BudgetSettings>) => {
-    setSettings((prev) => ({ ...prev, ...partial }));
-  }, []);
+  const updateSettings = useCallback(
+    (partial: Partial<BudgetSettings>) => {
+      setSettings((prev) => ({ ...prev, ...partial }));
+      if (
+        typeof partial.monthlyBudgetSYP === 'number' ||
+        typeof partial.dailyLeakCapSYP === 'number'
+      ) {
+        setCycles((prev) =>
+          prev.map((c) =>
+            c.id === activeCycle.id
+              ? {
+                  ...c,
+                  monthlyBudgetSYP:
+                    typeof partial.monthlyBudgetSYP === 'number'
+                      ? partial.monthlyBudgetSYP
+                      : c.monthlyBudgetSYP,
+                  dailyLeakCapSYP:
+                    typeof partial.dailyLeakCapSYP === 'number'
+                      ? partial.dailyLeakCapSYP
+                      : c.dailyLeakCapSYP,
+                }
+              : c
+          )
+        );
+      }
+    },
+    [activeCycle.id]
+  );
 
   const setActiveWeek = useCallback((week: WeekNumber) => {
     setSettings((prev) => ({ ...prev, activeWeek: week }));
   }, []);
 
+  const startNewBudgetCycle = useCallback(
+    (input?: StartNewCycleInput) => {
+      const nowIso = new Date().toISOString();
+      const nextBudget =
+        input?.newMonthlyBudgetSYP && input.newMonthlyBudgetSYP > 0
+          ? input.newMonthlyBudgetSYP
+          : settings.monthlyBudgetSYP;
+
+      const nextIndex = cycles.length + 1;
+      const newCycle: BudgetCycle = {
+        id: `cycle-${Date.now()}`,
+        name: input?.newCycleName?.trim() || `الميزانية ${nextIndex}`,
+        monthlyBudgetSYP: nextBudget,
+        dailyLeakCapSYP: settings.dailyLeakCapSYP,
+        startedAt: nowIso,
+      };
+
+      setCycles((prev) => [
+        ...prev.map((c) =>
+          c.id === activeCycle.id
+            ? {
+                ...c,
+                name: input?.previousCycleName?.trim() || c.name,
+                monthlyBudgetSYP: settings.monthlyBudgetSYP,
+                dailyLeakCapSYP: settings.dailyLeakCapSYP,
+                endedAt: nowIso,
+              }
+            : c
+        ),
+        newCycle,
+      ]);
+
+      setSettings((prev) => ({
+        ...prev,
+        monthlyBudgetSYP: nextBudget,
+        activeWeek: 1,
+      }));
+    },
+    [activeCycle.id, cycles.length, settings.monthlyBudgetSYP, settings.dailyLeakCapSYP]
+  );
+
   const resetDemoData = useCallback(() => {
-    setTransactions(createSeedTransactions());
+    const seeds = createSeedTransactions();
+    setTransactions(seeds);
     setSettings(DEFAULT_SETTINGS);
+    setCycles([createInitialCycle(DEFAULT_SETTINGS, seeds)]);
     setLastDeleted(null);
   }, []);
 
@@ -221,95 +468,49 @@ export function useExpenseStore() {
     setLastDeleted(null);
   }, []);
 
-  const weekSummaries: WeekSummary[] = useMemo(() => {
-    const weeks: WeekNumber[] = [1, 2, 3, 4];
-    return weeks.map((week) => {
-      const weekTxs = transactions.filter((tx) => tx.week === week);
-      const breakdownSYP: Record<CategoryKey, number> = {
-        necessary: 0,
-        leak: 0,
-        company: 0,
-        growth: 0,
-      };
-      const breakdownUSD: Record<CategoryKey, number> = {
-        necessary: 0,
-        leak: 0,
-        company: 0,
-        growth: 0,
-      };
+  const weekSummaries: WeekSummary[] = useMemo(
+    () =>
+      computeWeekSummaries(
+        activeCycleTransactions,
+        settings.monthlyBudgetSYP,
+        settings.dailyLeakCapSYP,
+        settings.activeWeek
+      ),
+    [
+      activeCycleTransactions,
+      settings.monthlyBudgetSYP,
+      settings.dailyLeakCapSYP,
+      settings.activeWeek,
+    ]
+  );
 
-      let spentSYP = 0;
-      let companyUSD = 0;
-
-      for (const tx of weekTxs) {
-        if (tx.currency === 'SYP') {
-          breakdownSYP[tx.category] += tx.amount;
-          // Separate company expenses only when they are in USD, just like the design
-          spentSYP += tx.amount;
-        } else {
-          breakdownUSD[tx.category] += tx.amount;
-          companyUSD += tx.amount;
-        }
-      }
-
-      const remainingSYP = Math.max(0, weeklyShareSYP - spentSYP);
-      const status: WeekSummary['status'] =
-        week === settings.activeWeek
-          ? 'active'
-          : week < settings.activeWeek
-          ? 'completed'
-          : 'upcoming';
-
-      const weeklyLeakCap = settings.dailyLeakCapSYP * 7;
-      let evaluation: WeekSummary['evaluation'];
-      if (spentSYP > weeklyShareSYP) {
-        evaluation = {
-          label: 'تحتاج انتباه',
-          toneClass:
-            'bg-cat-leak text-on-cat-leak border border-cat-leak-border dark:bg-[#3B1618] dark:text-[#FECACA] dark:border-[#6B262B]',
-          reason: 'تم تجاوز الحصة الأسبوعية المخصصة.',
+  const archivedCycles: ArchivedCycleSummary[] = useMemo(() => {
+    return cycles
+      .filter((c) => Boolean(c.endedAt))
+      .slice()
+      .reverse()
+      .map((cycle) => {
+        const cycleTxs = transactions.filter(
+          (tx) => (tx.cycleId ?? DEFAULT_CYCLE_ID) === cycle.id
+        );
+        const summaries = computeWeekSummaries(
+          cycleTxs,
+          cycle.monthlyBudgetSYP,
+          cycle.dailyLeakCapSYP,
+          4
+        );
+        const totalSpentSYP = summaries.reduce((s, w) => s + w.spentSYP, 0);
+        const totalCompanyUSD = summaries.reduce((s, w) => s + w.companyUSD, 0);
+        return {
+          cycle,
+          weekSummaries: summaries,
+          totalSpentSYP,
+          totalRemainingSYP: Math.max(0, cycle.monthlyBudgetSYP - totalSpentSYP),
+          totalCompanyUSD,
+          transactionCount: cycleTxs.length,
         };
-      } else if (settings.dailyLeakCapSYP > 0 && breakdownSYP.leak > weeklyLeakCap) {
-        evaluation = {
-          label: 'تحتاج انتباه',
-          toneClass:
-            'bg-cat-leak text-on-cat-leak border border-cat-leak-border dark:bg-[#3B1618] dark:text-[#FECACA] dark:border-[#6B262B]',
-          reason: 'مصاريف التسرب تجاوزت السقف الأسبوعي.',
-        };
-      } else if (
-        spentSYP > weeklyShareSYP * 0.85 ||
-        (settings.dailyLeakCapSYP > 0 && breakdownSYP.leak > weeklyLeakCap * 0.7)
-      ) {
-        evaluation = {
-          label: 'جيد',
-          toneClass:
-            'bg-cat-growth text-on-cat-growth border border-cat-growth-border dark:bg-[#362609] dark:text-[#FDE68A] dark:border-[#694B14]',
-          reason: 'الإنفاق ضمن الحدود مع اقتراب طفيف من السقف.',
-        };
-      } else {
-        evaluation = {
-          label: 'ممتاز',
-          toneClass:
-            'bg-cat-company text-on-cat-company border border-cat-company-border dark:bg-[#132E1F] dark:text-[#BBF7D0] dark:border-[#1E5636]',
-          reason: 'إنفاق متوازن ضمن الحصة الأسبوعية والسقف اليومي.',
-        };
-      }
-
-      return {
-        week,
-        allocatedSYP: weeklyShareSYP,
-        spentSYP,
-        remainingSYP,
-        companyUSD,
-        companySYP: breakdownSYP.company,
-        breakdownSYP,
-        breakdownUSD,
-        transactionCount: weekTxs.length,
-        status,
-        evaluation,
-      };
-    });
-  }, [transactions, weeklyShareSYP, settings.activeWeek, settings.dailyLeakCapSYP]);
+      });
+  }, [cycles, transactions]);
 
   const activeWeekSummary = useMemo(
     () => weekSummaries.find((w) => w.week === settings.activeWeek) ?? weekSummaries[0],
@@ -318,7 +519,7 @@ export function useExpenseStore() {
 
   const leakTodaySYP = useMemo(() => {
     const today = new Date();
-    return transactions.reduce((sum, tx) => {
+    return activeCycleTransactions.reduce((sum, tx) => {
       if (
         tx.category === 'leak' &&
         tx.currency === 'SYP' &&
@@ -328,11 +529,15 @@ export function useExpenseStore() {
       }
       return sum;
     }, 0);
-  }, [transactions]);
+  }, [activeCycleTransactions]);
 
   return {
     settings,
     transactions,
+    activeCycle,
+    cycles,
+    activeCycleTransactions,
+    archivedCycles,
     weeklyShareSYP,
     weekSummaries,
     activeWeekSummary,
@@ -344,6 +549,7 @@ export function useExpenseStore() {
     dismissUndo,
     updateSettings,
     setActiveWeek,
+    startNewBudgetCycle,
     resetDemoData,
     clearAllTransactions,
   };

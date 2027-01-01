@@ -1,4 +1,11 @@
-import { AlertTriangle, Briefcase, Home, Lightbulb } from 'lucide-react';
+import {
+  AlertTriangle,
+  Briefcase,
+  Gamepad2,
+  HeartHandshake,
+  Home,
+  Lightbulb,
+} from 'lucide-react';
 import { CategoryKey } from '../types';
 
 interface CategoryIconProps {
@@ -21,5 +28,9 @@ export function CategoryIcon({
       return <Briefcase className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
     case 'growth':
       return <Lightbulb className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
+    case 'entertainment':
+      return <Gamepad2 className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
+    case 'charity':
+      return <HeartHandshake className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
   }
 }

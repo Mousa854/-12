@@ -1,6 +1,15 @@
-import { useState } from 'react';
-import { CalendarRange, Check, Copy } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import {
+  Archive,
+  CalendarRange,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  RefreshCw,
+} from 'lucide-react';
+import {
+  BudgetCycle,
   BudgetSettings,
   CATEGORY_META,
   CATEGORY_ORDER,
@@ -12,23 +21,36 @@ import {
   copyTextSafely,
   formatMoney,
   formatNumber,
+  formatShortDateArabic,
 } from '../utils/format';
+import { ArchivedCycleSummary } from '../store/useExpenseStore';
 
 interface QuartersViewProps {
   settings: BudgetSettings;
+  activeCycle: BudgetCycle;
+  archivedCycles: ArchivedCycleSummary[];
   weeklyShareSYP: number;
   weekSummaries: WeekSummary[];
   onSetActiveWeek: (week: WeekNumber) => void;
+  onOpenNewBudgetModal: () => void;
 }
 
 export function QuartersView({
   settings,
+  activeCycle,
+  archivedCycles,
   weeklyShareSYP,
   weekSummaries,
   onSetActiveWeek,
+  onOpenNewBudgetModal,
 }: QuartersViewProps) {
   const [selectedWeek, setSelectedWeek] = useState<WeekNumber>(settings.activeWeek);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [expandedArchiveId, setExpandedArchiveId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedWeek(settings.activeWeek);
+  }, [settings.activeWeek, activeCycle.id]);
 
   const eastern = settings.useEasternDigits;
   const inspected =
@@ -52,11 +74,24 @@ export function QuartersView({
     <div className="flex flex-col gap-5 lg:gap-6">
       {/* Top Navy Summary Card */}
       <article className="w-full bg-navy-primary text-white dark:bg-[#16233E] rounded-[20px] p-5 sm:p-6 flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center px-3 py-1 rounded-full bg-navy-container text-navy-on-container dark:bg-white/15 dark:text-white text-[13px] font-bold">
-            تقسيم الشهر إلى 4 أرباع
-          </span>
-          <CalendarRange className="w-6 h-6 text-cat-necessary shrink-0" strokeWidth={2} aria-hidden="true" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-navy-container text-navy-on-container dark:bg-white/15 dark:text-white text-[13px] font-bold">
+              {activeCycle.name} · تقسيم الشهر إلى 4 أرباع
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenNewBudgetModal}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              <span>تجديد الميزانية (4 أرباع جديدة)</span>
+            </button>
+            <CalendarRange className="w-6 h-6 text-cat-necessary shrink-0 hidden sm:block" strokeWidth={2} aria-hidden="true" />
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -74,7 +109,7 @@ export function QuartersView({
 
           <div className="flex flex-col gap-1 sm:text-left tabular-nums">
             <span className="text-[13px] font-semibold text-white/75">
-              المصروف هذا الشهر ({formatNumber(monthProgressPct, eastern)}%)
+              المصروف في هذه الدورة ({formatNumber(monthProgressPct, eastern)}%)
             </span>
             <span className="text-[20px] font-extrabold">
               {formatMoney(totalSpentSYP, 'SYP', eastern)}
@@ -255,6 +290,97 @@ export function QuartersView({
           </button>
         </section>
       </div>
+
+      {/* Saved / Archived Previous Budget Cycles */}
+      {archivedCycles.length > 0 && (
+        <section aria-label="الميزانيات السابقة المحفوظة" className="flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <Archive className="w-5 h-5 text-app-muted" aria-hidden="true" />
+            <h2 className="text-[18px] font-bold text-app-text">
+              الميزانيات السابقة المحفوظة ({formatNumber(archivedCycles.length, eastern)})
+            </h2>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            {archivedCycles.map((entry) => {
+              const isExpanded = expandedArchiveId === entry.cycle.id;
+              return (
+                <article
+                  key={entry.cycle.id}
+                  className="bg-app-surface border border-app-border rounded-2xl overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedArchiveId((prev) =>
+                        prev === entry.cycle.id ? null : entry.cycle.id
+                      )
+                    }
+                    aria-expanded={isExpanded}
+                    className="w-full p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-right hover:bg-app-surface-subtle/60 transition-colors"
+                  >
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[16px] font-bold text-app-text">
+                        {entry.cycle.name}
+                      </span>
+                      <span className="text-[13px] font-semibold text-app-muted tabular-nums">
+                        {formatShortDateArabic(entry.cycle.startedAt, eastern)}
+                        {entry.cycle.endedAt
+                          ? ` — ${formatShortDateArabic(entry.cycle.endedAt, eastern)}`
+                          : ''}
+                        {' · '}
+                        {formatNumber(entry.transactionCount, eastern)} عمليات
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <div className="flex flex-col items-end tabular-nums">
+                        <span className="text-[14px] font-extrabold text-app-text">
+                          المصروف: {formatMoney(entry.totalSpentSYP, 'SYP', eastern)}
+                        </span>
+                        <span className="text-[12px] font-semibold text-app-muted">
+                          من أصل {formatMoney(entry.cycle.monthlyBudgetSYP, 'SYP', eastern)}
+                          {entry.totalCompanyUSD > 0
+                            ? ` · الشركة: ${formatMoney(entry.totalCompanyUSD, 'USD', eastern)}`
+                            : ''}
+                        </span>
+                      </div>
+                      {isExpanded ? (
+                        <ChevronUp className="w-5 h-5 text-app-muted shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5 text-app-muted shrink-0" aria-hidden="true" />
+                      )}
+                    </div>
+                  </button>
+
+                  {isExpanded && (
+                    <div className="border-t border-app-border p-4 sm:p-5 bg-app-canvas/60 flex flex-col gap-3">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {entry.weekSummaries.map((w) => (
+                          <div
+                            key={w.week}
+                            className="bg-app-surface border border-app-border rounded-xl p-3 flex flex-col gap-1 tabular-nums"
+                          >
+                            <span className="text-[13px] font-bold text-app-text">
+                              الأسبوع {formatNumber(w.week, eastern)}
+                            </span>
+                            <span className="text-[14px] font-extrabold text-navy-primary dark:text-dark-primary">
+                              المتبقي: {formatNumber(w.remainingSYP, eastern)}
+                            </span>
+                            <span className="text-[12px] font-semibold text-app-muted">
+                              المصروف: {formatMoney(w.spentSYP, 'SYP', eastern)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
